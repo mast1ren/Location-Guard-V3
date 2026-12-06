@@ -78,7 +78,7 @@
     var latlng = [currentPos.latitude, currentPos.longitude];
 
     levelMap = L.map('levelMap')
-      .addLayer(new L.TileLayer(Browser.gui.mapTiles().url, Browser.gui.mapTiles().info))
+      .addLayer(Browser.gui.createMapTileLayer())
       .setView(latlng, 13)
       .on('dragstart', function () {
         levelMap.closePopup();
@@ -153,7 +153,7 @@
     var latlng = [st.fixedPos.latitude, st.fixedPos.longitude];
 
     fixedPosMap = new L.map('fixedPosMap')
-      .addLayer(new L.TileLayer(Browser.gui.mapTiles().url, Browser.gui.mapTiles().info))
+      .addLayer(Browser.gui.createMapTileLayer())
       .setView(latlng, 14)
       .on('dragstart', function () {
         fixedPosMap.closePopup();

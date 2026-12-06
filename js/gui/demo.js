@@ -21,7 +21,7 @@
     });
 
     demoMap = new L.map('demoMap')
-      .addLayer(new L.TileLayer(Browser.gui.mapTiles().url, Browser.gui.mapTiles().info))
+      .addLayer(Browser.gui.createMapTileLayer())
       .on('click', function (e) {
         intro.exit();
       })

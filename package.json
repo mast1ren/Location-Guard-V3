@@ -1,6 +1,6 @@
 {
   "name": "location-guard-v3",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "private": true,
   "description": "Hide your geographic location from websites.",
   "type": "module",
@@ -8,7 +8,7 @@
     "build:firefox": "python3 scripts/build_firefox.py",
     "lint:firefox": "web-ext lint --source-dir dist/firefox",
     "sign:firefox": "web-ext sign --source-dir dist/firefox --artifacts-dir dist/signed --channel unlisted",
-    "test:firefox": "node --test tests/firefox-package-smoke.cjs tests/geolocation-smoke.cjs tests/popup-bookmark-smoke.cjs tests/storage-mutation-smoke.cjs tests/unbundled-structure-smoke.cjs"
+    "test:firefox": "node --test tests/firefox-package-smoke.cjs tests/geolocation-smoke.cjs tests/map-tiles-smoke.cjs tests/popup-bookmark-smoke.cjs tests/storage-mutation-smoke.cjs tests/unbundled-structure-smoke.cjs"
   },
   "keywords": [
     "browser-extension",

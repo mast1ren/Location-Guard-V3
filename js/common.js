@@ -676,8 +676,8 @@ globalThis.LocationGuard = (function () {
 
   Browser.gui.mapTiles = function () {
     return {
-      url: Browser.capabilities.isBrave() ? 'https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png' : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      info: { attribution: 'Map data © OpenStreetMap contributors' },
+      url: Browser.capabilities.isBrave() ? 'https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png' : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      info: { attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' },
     };
   };
 

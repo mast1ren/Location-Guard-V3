@@ -26,7 +26,7 @@ Windows 也可以使用 `py -3 scripts/build_firefox.py`。
 脚本会生成：
 
 - `dist/firefox/`：Firefox 专用扩展目录。
-- `dist/location-guard-v3-3.1.1-firefox-unsigned.zip`：未签名包（文件名随版本变化）。
+- `dist/location-guard-v3-3.1.2-firefox-unsigned.zip`：未签名包（文件名随版本变化）。
 - 同名 `.zip.sha256`：SHA-256 校验值。
 
 在 Firefox 中安装：
@@ -110,6 +110,11 @@ Firefox 构建使用 `background.scripts` 加载共享逻辑和主后台脚本�
 选项页和演示页仍会向 OpenStreetMap 请求地图瓦片，并向地址搜索服务发送查询。
 这些请求可能披露选中的地图区域或输入的地址，所以 Firefox 清单声明 `locationInfo` 数据传输，并使用 Firefox 140+ 的安装时同意机制。
 这不表示定位结果会发送给原有统计服务器。详见 [Mozilla 数据传输声明说明](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)。
+
+如果旧版地图显示 OpenStreetMap 的 `403 Access Blocked`，请重新打包并在 `about:debugging` 中重新载入扩展，再刷新选项页。
+Firefox 包通过带有真实 `LocationGuard/版本号` 应用标识的请求加载瓦片，保留浏览器正常 HTTP 缓存及地图版权标注。
+扩展页面没有普通网页的 HTTP Referer，不应伪造其他网站的来源或更换身份绕过限制。
+具体要求见 [OpenStreetMap 瓦片使用政策](https://operations.osmfoundation.org/policies/tiles/)。
 
 ## Frequently Asked Questions
 
