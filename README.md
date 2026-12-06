@@ -73,6 +73,9 @@ npm run sign:firefox
 
 工作流文件： [`.github/workflows/firefox-release.yml`](.github/workflows/firefox-release.yml)。
 
+工作流**只允许手动运行**，推送代码或 tag 都不会自动触发。
+默认只测试、打包和校验，不向 Mozilla 提交，也不创建 GitHub Release。
+
 只下载临时安装包：将这些修改推送到自己的仓库后，在 **Actions → Firefox package and release → Run workflow** 运行，保持 `sign`、`publish` 关闭。
 完成后下载 `firefox-package` artifact，先解压 artifact 外层，再使用其中的 `*-firefox-unsigned.zip` 临时安装。
 
@@ -84,20 +87,18 @@ npm run sign:firefox
 | `AMO_JWT_SECRET` | Mozilla API JWT secret |
 
 手动运行时勾选 `sign` 会签名并把 XPI 放进 artifact；缺少凭据时会明确失败。
-发布 Release 可以推送与 `manifest.json`、`package.json` 版本一致的 `v版本号` tag，例如当前版本：
+`sign` 和 `publish` 独立控制，并且默认都关闭；即使选择了 tag 或已配置 Mozilla 凭据，也不会自动签名。
 
-```bash
-git tag v3.1.1
-git push origin v3.1.1
-```
+需要发布 Release 时，先创建、推送与 `manifest.json`、`package.json` 版本一致的 `v版本号` tag，
+再在 **Run workflow** 中选择该 tag，手动勾选 `publish`：
 
-推送 tag 会运行 Firefox 测试、打包和校验，并创建或更新 GitHub Release：
+- 只勾选 `publish`：发布未签名 ZIP 和校验文件，不调用 Mozilla。
+- 同时勾选 `sign`、`publish`：先请求 Mozilla 签名，成功后发布已签名 XPI、未签名 ZIP 和校验文件；签名失败则不发布。
 
-- 配置了 Mozilla 凭据：先签名，再发布已签名 XPI、未签名 ZIP 及校验文件；签名失败则不发布。
-- 未配置 Mozilla 凭据：只发布可临时安装的未签名 ZIP，并在日志和 Release 说明中标明限制。
-
-也可以手动运行时选择已有的 `v版本号` tag，勾选 `publish` 发布到 Release。
 普通分支上的手动运行只用于下载 artifact；发布操作要求选定的 tag 与包版本相同。
+选择的 tag 应包含此版工作流；旧 tag 会使用其当时保存的工作流定义。
+Mozilla 会自动验证提交的包，但可能转入人工审核，不能由工作流强制自动批准。
+审批超过签名工具的等待时间时，工作流会超时；Mozilla 端的提交仍保留，可在审批通过后从开发者中心下载已签名 XPI。
 第一次签名使用的扩展 ID 为 `location-guard-v3@mast1ren`，后续更新必须保持同一个 ID，并提高两个 JSON 文件中的版本号。
 Release 下载后的手动更新仍使用“从文件安装附加组件”；目前没有配置自动更新服务。
 

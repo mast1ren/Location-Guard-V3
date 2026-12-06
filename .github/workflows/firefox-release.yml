@@ -1,8 +1,6 @@
 name: Firefox package and release
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       sign:
@@ -32,7 +30,7 @@ jobs:
           python-version: '3.x'
       - name: Check release tag
         env:
-          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           version=$(node -p "require('./manifest.json').version")
           if [[ "$PUBLISH" == true && ( "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" != "v$version" ) ]]; then
@@ -43,12 +41,11 @@ jobs:
       - run: npm run test:firefox
       - run: npm run build:firefox
       - run: npm run lint:firefox
-      - name: Sign Firefox extension when requested or releasing a tag
-        if: github.ref_type == 'tag' || inputs.sign
+      - name: Sign Firefox extension when requested
+        if: inputs.sign
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-          SIGN_REQUIRED: ${{ inputs.sign || false }}
         run: |
           if [[ -n "$WEB_EXT_API_KEY" && -n "$WEB_EXT_API_SECRET" ]]; then
             npm run sign:firefox
@@ -66,11 +63,9 @@ jobs:
           checksum = hashlib.sha256(target.read_bytes()).hexdigest()
           target.with_suffix('.xpi.sha256').write_text(f'{checksum}  {target.name}\n')
           PY
-          elif [[ "$SIGN_REQUIRED" == true ]]; then
+          else
             echo '::error::Set AMO_JWT_ISSUER and AMO_JWT_SECRET in repository Actions secrets.'
             exit 1
-          else
-            echo '::notice::No AMO credentials configured. Only an unsigned package for temporary installation will be released.'
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -83,7 +78,7 @@ jobs:
 
   release:
     needs: package
-    if: github.event_name == 'push' || inputs.publish
+    if: inputs.publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
