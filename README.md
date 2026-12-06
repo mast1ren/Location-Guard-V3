@@ -2,16 +2,113 @@
 
 **Location Guard** is a browser extension that allows to protect your location
 while using location-aware websites, by adding controlled noise to it.
-It supports the following browsers:
-
-- Google Chrome / Chromium ([install](https://chromewebstore.google.com/detail/location-guard-v3/hhnhplojcganfmfimkeboiipphklcbih))
-- Mozilla Firefox ([install](https://addons.mozilla.org/firefox/addon/location-guard/))
-- Microsoft Edge ([install](https://microsoftedge.microsoft.com/addons/detail/location-guard/hbgdpjpeeodeojjbeenfnpnldhahleoo))
-- Opera ([install](https://chromewebstore.google.com/detail/location-guard-v3/hhnhplojcganfmfimkeboiipphklcbih))
+The previous browser-store links are not an installation source for this fork.
+For Firefox, use the local package or the GitHub Actions workflow described below.
+The repository-root manifest targets Chromium; Firefox requires the generated manifest.
 
 This Manifest V3 fork is maintained by [Milad Fani](https://github.com/mrfanii) and is based on the
 [original Location Guard project](https://github.com/chatziko/location-guard) by Kostas Chatzikokolakis and contributors.
 It is distributed under the [MIT License](LICENSE), as permitted by the original project's dual MIT/X11 or CeCILL-B licensing.
+
+## Firefox 手动安装与发布
+
+支持桌面 Firefox **140 或更新版本**。不需要使用旧的浏览器商店链接。
+
+### 立即使用：本地打包、临时安装
+
+只需要 Python 3，不需要安装 Node.js、npm 依赖或执行编译：
+
+```bash
+python3 scripts/build_firefox.py
+```
+
+Windows 也可以使用 `py -3 scripts/build_firefox.py`。
+脚本会生成：
+
+- `dist/firefox/`：Firefox 专用扩展目录。
+- `dist/location-guard-v3-3.1.1-firefox-unsigned.zip`：未签名包（文件名随版本变化）。
+- 同名 `.zip.sha256`：SHA-256 校验值。
+
+在 Firefox 中安装：
+
+1. 打开 `about:debugging#/runtime/this-firefox`。
+2. 点击“临时载入附加组件 / Load Temporary Add-on”。
+3. 选择 **`dist/firefox/manifest.json`**。也可以直接选择生成的 ZIP；如果文件选择器不接受 ZIP，解压后选择其中的 `manifest.json`。
+4. 在扩展权限中允许访问需要保护的网站，并刷新已经打开的网页。
+5. 打开扩展选项，在 **Fixed Location** 选择位置，在 **Options → Default level** 选择 **Use fixed location**。保持 **Fixed location disables geolocation** 勾选，可直接验证固定位置功能。
+
+临时安装的扩展在 Firefox 重启后会被移除，需要重新加载。
+这是 [Firefox 的临时安装机制](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)。
+**不要直接加载仓库根目录的 `manifest.json`**：Firefox 不支持其中的后台 service worker。
+
+在普通 HTTPS 网站上测试定位，先刷新页面，再触发定位请求。
+`about:` 页面和 Mozilla 附加组件等受限网站不适合测试。
+这类扩展修改的是浏览器 Geolocation API 返回的位置，不会修改 IP 地址对应的城市。
+
+### 长期使用：Mozilla 签名后安装 XPI
+
+普通正式版 Firefox 长期安装的扩展需要 Mozilla 签名。
+**GitHub Release 只是分发文件，不能代替签名；把 ZIP 改名为 XPI 也不能解决。**
+
+可以使用 Mozilla 的 **unlisted / self-distribution** 签名方式：无须在公开商店上架，签名后的 XPI 可通过 GitHub Release 分发。
+参见 [Mozilla 官方签名说明](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/#sign-your-extension-for-self-distribution)。
+
+本地签名需要 Node.js 20+（建议 22）、Python 3，以及从 [AMO API credentials](https://addons.mozilla.org/developers/addon/api/key/) 获取的 JWT issuer 和 secret：
+
+```bash
+npm ci
+npm run test:firefox
+npm run build:firefox
+npm run lint:firefox
+# 在当前环境设置 WEB_EXT_API_KEY 和 WEB_EXT_API_SECRET，再执行：
+npm run sign:firefox
+```
+
+签名成功后的 XPI 位于 `dist/signed/`。
+打开 `about:addons`，点击齿轮 → **从文件安装附加组件 / Install Add-on From File**，选择已签名 XPI。
+签名服务可能需要处理或审核，是否通过以 Mozilla 返回结果为准。
+验证器会提示现有第三方 UI 库的 `innerHTML` 等警告；这些警告需要在提交时留意，打包成功不代表已通过审核。
+
+### GitHub Actions 打包并发布 Release
+
+工作流文件： [`.github/workflows/firefox-release.yml`](.github/workflows/firefox-release.yml)。
+
+只下载临时安装包：将这些修改推送到自己的仓库后，在 **Actions → Firefox package and release → Run workflow** 运行，保持 `sign`、`publish` 关闭。
+完成后下载 `firefox-package` artifact，先解压 artifact 外层，再使用其中的 `*-firefox-unsigned.zip` 临时安装。
+
+需要签名包时，在仓库 **Settings → Secrets and variables → Actions** 中配置：
+
+| Secret | 内容 |
+| --- | --- |
+| `AMO_JWT_ISSUER` | Mozilla API JWT issuer |
+| `AMO_JWT_SECRET` | Mozilla API JWT secret |
+
+手动运行时勾选 `sign` 会签名并把 XPI 放进 artifact；缺少凭据时会明确失败。
+发布 Release 可以推送与 `manifest.json`、`package.json` 版本一致的 `v版本号` tag，例如当前版本：
+
+```bash
+git tag v3.1.1
+git push origin v3.1.1
+```
+
+推送 tag 会运行 Firefox 测试、打包和校验，并创建或更新 GitHub Release：
+
+- 配置了 Mozilla 凭据：先签名，再发布已签名 XPI、未签名 ZIP 及校验文件；签名失败则不发布。
+- 未配置 Mozilla 凭据：只发布可临时安装的未签名 ZIP，并在日志和 Release 说明中标明限制。
+
+也可以手动运行时选择已有的 `v版本号` tag，勾选 `publish` 发布到 Release。
+普通分支上的手动运行只用于下载 artifact；发布操作要求选定的 tag 与包版本相同。
+第一次签名使用的扩展 ID 为 `location-guard-v3@mast1ren`，后续更新必须保持同一个 ID，并提高两个 JSON 文件中的版本号。
+Release 下载后的手动更新仍使用“从文件安装附加组件”；目前没有配置自动更新服务。
+
+### Firefox 包的适配与数据传输
+
+Firefox 构建使用 `background.scripts` 加载共享逻辑和主后台脚本，并使用兼容回调形式的 API。
+原仓库中的 `js/background/statistics.js`、`js/content/statistics.js` 和 Chromium 后台入口不会进入 Firefox 包，浏览网址统计不会启动。
+
+选项页和演示页仍会向 OpenStreetMap 请求地图瓦片，并向地址搜索服务发送查询。
+这些请求可能披露选中的地图区域或输入的地址，所以 Firefox 清单声明 `locationInfo` 数据传输，并使用 Firefox 140+ 的安装时同意机制。
+这不表示定位结果会发送给原有统计服务器。详见 [Mozilla 数据传输声明说明](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)。
 
 ## Frequently Asked Questions
 

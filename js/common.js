@@ -4,7 +4,9 @@ globalThis.LocationGuard = (function () {
   // Base class for browser-specific functionality
   // Subclasses should implement the API defined here
   //
-  var browser = globalThis.browser || chrome;
+  // These calls use callbacks. Firefox's browser namespace expects Promises,
+  // while its chrome compatibility namespace supports the callback signatures.
+  var browser = globalThis.chrome || globalThis.browser;
 
   const Browser = {
     debugging: null, // null: auto set to true if running locally
@@ -171,7 +173,7 @@ globalThis.LocationGuard = (function () {
     // Browser.capabilities
     //
     capabilities: {
-      _build: 'chrome', // this is replaced by "make build-foo"
+      _build: browser.runtime.getURL('').startsWith('moz-extension:') ? 'firefox' : 'chrome',
 
       isDebugging: function () {
         return Browser.debugging;

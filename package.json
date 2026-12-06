@@ -4,6 +4,12 @@
   "private": true,
   "description": "Hide your geographic location from websites.",
   "type": "module",
+  "scripts": {
+    "build:firefox": "python3 scripts/build_firefox.py",
+    "lint:firefox": "web-ext lint --source-dir dist/firefox",
+    "sign:firefox": "web-ext sign --source-dir dist/firefox --artifacts-dir dist/signed --channel unlisted",
+    "test:firefox": "node --test tests/firefox-package-smoke.cjs tests/geolocation-smoke.cjs tests/popup-bookmark-smoke.cjs tests/storage-mutation-smoke.cjs tests/unbundled-structure-smoke.cjs"
+  },
   "keywords": [
     "browser-extension",
     "geolocation",
@@ -21,9 +27,10 @@
   },
   "homepage": "https://github.com/mrfanii/Location-Guard-V3#readme",
   "devDependencies": {
-    "prettier": "^3.0.1"
+    "prettier": "^3.0.1",
+    "web-ext": "10.9.0"
   },
   "engines": {
-    "node": ">=14"
+    "node": ">=20"
   }
 }

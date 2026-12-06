@@ -78,3 +78,6 @@ releases
 
 /#/
 tests.zip
+
+.firecrawl/
+dist/
